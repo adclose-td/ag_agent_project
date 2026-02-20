@@ -55,9 +55,10 @@ RUNNING="🔄"
 PHASE="═══"
 
 # --- State Tracking ---
-declare -A STEP_RESULTS
-declare -A STEP_DURATIONS
-declare -a STEP_ORDER
+# Use regular arrays for compatibility with older bash (macOS bash 3.2)
+STEP_RESULTS=()
+STEP_DURATIONS=()
+STEP_ORDER=()
 TOTAL_START=$(date +%s)
 STEPS_PASSED=0
 STEPS_FAILED=0
@@ -338,6 +339,12 @@ PY
 }
 
 acquire_run_lock() {
+  # Skip flock on macOS if not available
+  if ! command -v flock &> /dev/null; then
+    echo -e "  ${YELLOW}${WARN} flock not found, skipping lock check${NC}"
+    return 0
+  fi
+  
   exec {LOCK_FD}>"${LOCK_FILE}"
   if ! flock -n "${LOCK_FD}"; then
     local holder
